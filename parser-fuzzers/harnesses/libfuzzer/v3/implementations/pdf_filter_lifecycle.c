@@ -29,9 +29,9 @@ static void *
     cf_v3_pdf_filter_allocations[CF_V3_PDF_FILTER_ALLOCATION_CAPACITY];
 static void *const cf_v3_pdf_filter_tombstone = (void *)(uintptr_t)1U;
 
-extern cf_filter_options_t *__real_cfFilterOptionsCreate(
-    size_t num_options, cups_option_t *options);
-extern void __real_cfFilterOptionsDelete(cf_filter_options_t *options);
+extern cf_filter_options_t *__real__cfFilterOptionsCreate(
+    cf_filter_data_t *data, size_t num_options, cups_option_t *options);
+extern void __real__cfFilterOptionsDelete(cf_filter_options_t *options);
 extern FILE *__real_fdopen(int descriptor, const char *mode);
 extern int __real_fclose(FILE *stream);
 extern void *__real_malloc(size_t size);
@@ -206,10 +206,11 @@ cf_v3_pdf_filter_forget_stream(FILE *stream)
 }
 
 cf_filter_options_t *
-__wrap_cfFilterOptionsCreate(size_t num_options, cups_option_t *options)
+__wrap__cfFilterOptionsCreate(cf_filter_data_t *data, size_t num_options,
+                              cups_option_t *options)
 {
   cf_filter_options_t *created =
-      __real_cfFilterOptionsCreate(num_options, options);
+      __real__cfFilterOptionsCreate(data, num_options, options);
 
   if (cf_v3_pdf_filter_active && created &&
       cf_v3_pdf_filter_option_count < CF_V3_PDF_FILTER_OPTIONS_MAX)
@@ -218,10 +219,10 @@ __wrap_cfFilterOptionsCreate(size_t num_options, cups_option_t *options)
 }
 
 void
-__wrap_cfFilterOptionsDelete(cf_filter_options_t *options)
+__wrap__cfFilterOptionsDelete(cf_filter_options_t *options)
 {
   cf_v3_pdf_filter_forget_option(options);
-  __real_cfFilterOptionsDelete(options);
+  __real__cfFilterOptionsDelete(options);
 }
 
 FILE *
@@ -250,7 +251,7 @@ cf_v3_pdf_filter_lifecycle_end(void)
     (void)__real_fclose(
         cf_v3_pdf_filter_streams[--cf_v3_pdf_filter_stream_count]);
   while (cf_v3_pdf_filter_option_count)
-    __real_cfFilterOptionsDelete(
+    __real__cfFilterOptionsDelete(
         cf_v3_pdf_filter_options[--cf_v3_pdf_filter_option_count]);
   cf_v3_pdf_filter_track_allocations = 0;
   for (size_t index = 0U;

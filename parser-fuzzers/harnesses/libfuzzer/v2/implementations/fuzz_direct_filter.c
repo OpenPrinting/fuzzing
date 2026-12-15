@@ -306,9 +306,9 @@ static cf_filter_options_t *
     cf_v2_filter_options[CF_V2_FILTER_OPTIONS_MAX];
 static size_t cf_v2_filter_options_count;
 
-extern cf_filter_options_t *__real_cfFilterOptionsCreate(
-    size_t num_options, cups_option_t *options);
-extern void __real_cfFilterOptionsDelete(cf_filter_options_t *options);
+extern cf_filter_options_t *__real__cfFilterOptionsCreate(
+    cf_filter_data_t *data, size_t num_options, cups_option_t *options);
+extern void __real__cfFilterOptionsDelete(cf_filter_options_t *options);
 
 static void cf_v2_forget_filter_options(cf_filter_options_t *options) {
   for (size_t index = 0; index < cf_v2_filter_options_count; index++) {
@@ -323,19 +323,20 @@ static void cf_v2_forget_filter_options(cf_filter_options_t *options) {
   }
 }
 
-cf_filter_options_t *__wrap_cfFilterOptionsCreate(size_t num_options,
-                                                   cups_option_t *options) {
+cf_filter_options_t *__wrap__cfFilterOptionsCreate(cf_filter_data_t *data,
+                                                    size_t num_options,
+                                                    cups_option_t *options) {
   cf_filter_options_t *result =
-      __real_cfFilterOptionsCreate(num_options, options);
+      __real__cfFilterOptionsCreate(data, num_options, options);
   if (result && cf_v2_filter_options_count < CF_V2_FILTER_OPTIONS_MAX) {
     cf_v2_filter_options[cf_v2_filter_options_count++] = result;
   }
   return result;
 }
 
-void __wrap_cfFilterOptionsDelete(cf_filter_options_t *options) {
+void __wrap__cfFilterOptionsDelete(cf_filter_options_t *options) {
   cf_v2_forget_filter_options(options);
-  __real_cfFilterOptionsDelete(options);
+  __real__cfFilterOptionsDelete(options);
 }
 
 static void cf_v2_release_filter_options(void) {
@@ -343,7 +344,7 @@ static void cf_v2_release_filter_options(void) {
     cf_filter_options_t *options =
         cf_v2_filter_options[--cf_v2_filter_options_count];
     cf_v2_filter_options[cf_v2_filter_options_count] = NULL;
-    __real_cfFilterOptionsDelete(options);
+    __real__cfFilterOptionsDelete(options);
   }
 }
 #endif
