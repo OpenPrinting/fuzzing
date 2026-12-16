@@ -1,39 +1,44 @@
 #!/bin/bash -eu
 
-mkdir -p $SRC/ipp-usb/fuzzer
-cp $SRC/fuzzing/projects/ipp-usb/fuzzer/fuzz_usb_layer.go $SRC/ipp-usb/fuzzer/
-cp $SRC/fuzzing/projects/ipp-usb/fuzzer/fuzz_http_client.go $SRC/ipp-usb/fuzzer/
-cp $SRC/fuzzing/projects/ipp-usb/fuzzer/fuzz_daemon_integration.go $SRC/ipp-usb/fuzzer/
+# The fuzzers test unexported code, so they are compiled into the ipp-usb
+# package as _test.go files (the coverage build uses "go test -c", which
+# needs test files anyway). go-118-fuzz-build can't build a fuzzer for
+# "package main", so rename the package; the daemon itself isn't needed.
+for f in $SRC/fuzzing/projects/ipp-usb/fuzzer/*.go; do
+  cp "$f" "$SRC/ipp-usb/$(basename "$f" .go)_test.go"
+done
+sed -i 's/^package main$/package ippusb/' $SRC/ipp-usb/*.go
 
-# Create seed corpus (zip)
-mkdir -p $WORK/usb_ipp_seed_corpus
-if [ -d "$SRC/fuzzing/projects/ipp-usb/seeds" ]; then
-    find $SRC/fuzzing/projects/ipp-usb/seeds -name "*.bin" -exec cp {} $WORK/usb_ipp_seed_corpus/ \;
-fi
-cd $WORK
-if [ "$(ls -A usb_ipp_seed_corpus)" ]; then
-    zip -r $OUT/fuzz_usb_layer_seed_corpus.zip usb_ipp_seed_corpus/
-    zip -r $OUT/fuzz_daemon_integration_seed_corpus.zip usb_ipp_seed_corpus/
-fi
+# Seed corpora, one directory per fuzzer
+seeds=$SRC/fuzzing/projects/ipp-usb/seeds
+for pair in ipp:fuzz_ipp_service escl:fuzz_escl_service \
+            device_id:fuzz_device_id_parse uri:fuzz_uri hwid:fuzz_hwid_pattern; do
+  dir=${pair%%:*}
+  fuzzer=${pair#*:}
+  zip -j $OUT/${fuzzer}_seed_corpus.zip $seeds/$dir/*
+done
 
-mkdir -p $WORK/http_seed_corpus
-if [ -d "$SRC/fuzzing/projects/ipp-usb/seeds" ]; then
-    find $SRC/fuzzing/projects/ipp-usb/seeds -name "*.txt" -exec cp {} $WORK/http_seed_corpus/ \;
-fi
-if [ "$(ls -A http_seed_corpus)" ]; then
-    zip -r $OUT/fuzz_http_client_seed_corpus.zip http_seed_corpus/
-fi
+# Link libusb and Avahi statically: the OSS-Fuzz runners don't have them.
+# The .so links are removed so the coverage build (linked by Go) picks the
+# static libraries. The libFuzzer link puts CXXFLAGS before the fuzzer
+# archive, so it needs --whole-archive.
+libdir=/usr/lib/$(uname -m)-linux-gnu
+for l in usb-1.0 avahi-client avahi-common dbus-1; do
+  rm -f $libdir/lib$l.so
+done
+static_libs="-lusb-1.0 -lavahi-client -lavahi-common -ldbus-1"
+shared_libs="-ludev -l:libsystemd.so.0"
+export CGO_LDFLAGS="${CGO_LDFLAGS:-} $static_libs $shared_libs"
+export CXXFLAGS="$CXXFLAGS -Wl,--whole-archive $static_libs -Wl,--no-whole-archive $shared_libs"
 
-# Build ipp-usb binary
 cd $SRC/ipp-usb
 go mod tidy
-CGO_ENABLED=1 go build -o ipp-usb .
 
-
-# Build fuzzers
 go install github.com/AdamKorcz/go-118-fuzz-build@latest
 go get github.com/AdamKorcz/go-118-fuzz-build/testing
 
-compile_native_go_fuzzer ./fuzzer FuzzUSBLayer fuzz_usb_layer
-compile_native_go_fuzzer ./fuzzer FuzzHTTPClient fuzz_http_client
-compile_native_go_fuzzer ./fuzzer FuzzDaemonIntegration fuzz_daemon_integration
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/ipp-usb FuzzIppService fuzz_ipp_service
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/ipp-usb FuzzEsclService fuzz_escl_service
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/ipp-usb FuzzDeviceIDParse fuzz_device_id_parse
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/ipp-usb FuzzURI fuzz_uri
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/ipp-usb FuzzHWIDPattern fuzz_hwid_pattern
