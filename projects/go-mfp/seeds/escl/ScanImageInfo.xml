@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scan:ScanImageInfo xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03" xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm">
+  <pwg:JobUri>/eSCL/ScanJobs/1</pwg:JobUri><pwg:JobUuid>urn:uuid:4509a320-00a0-008f-00b6-002507510eca</pwg:JobUuid>
+  <scan:ActualWidth>2550</scan:ActualWidth><scan:ActualHeight>3300</scan:ActualHeight><scan:ActualBytesPerLine>7650</scan:ActualBytesPerLine>
+</scan:ScanImageInfo>
