@@ -1,9 +1,11 @@
 #!/bin/bash -eu
 
 mkdir -p $SRC/ipp-usb/fuzzer
-cp $SRC/fuzzing/projects/ipp-usb/fuzzer/fuzz_usb_layer.go $SRC/ipp-usb/fuzzer/
-cp $SRC/fuzzing/projects/ipp-usb/fuzzer/fuzz_http_client.go $SRC/ipp-usb/fuzzer/
-cp $SRC/fuzzing/projects/ipp-usb/fuzzer/fuzz_daemon_integration.go $SRC/ipp-usb/fuzzer/
+# Copy the fuzzers in as _test.go files: the coverage build compiles them
+# with "go test -c", which ignores non-test files and produces no binary.
+for f in $SRC/fuzzing/projects/ipp-usb/fuzzer/*.go; do
+  cp "$f" "$SRC/ipp-usb/fuzzer/$(basename "$f" .go)_test.go"
+done
 
 # Create seed corpus (zip)
 mkdir -p $WORK/usb_ipp_seed_corpus
@@ -34,6 +36,6 @@ CGO_ENABLED=1 go build -o ipp-usb .
 go install github.com/AdamKorcz/go-118-fuzz-build@latest
 go get github.com/AdamKorcz/go-118-fuzz-build/testing
 
-compile_native_go_fuzzer ./fuzzer FuzzUSBLayer fuzz_usb_layer
-compile_native_go_fuzzer ./fuzzer FuzzHTTPClient fuzz_http_client
-compile_native_go_fuzzer ./fuzzer FuzzDaemonIntegration fuzz_daemon_integration
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/ipp-usb/fuzzer FuzzUSBLayer fuzz_usb_layer
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/ipp-usb/fuzzer FuzzHTTPClient fuzz_http_client
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/ipp-usb/fuzzer FuzzDaemonIntegration fuzz_daemon_integration
