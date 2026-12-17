@@ -21,6 +21,13 @@ Each fuzzer targets a parser that reads data from the network or from a printer:
   `httpRead()`.  Byte 0 selects `application/x-www-form-urlencoded` (bit 0
   clear) or `multipart/form-data` (bit 0 set); for multipart, byte 1 is the
   boundary length and the boundary follows.
+- `fuzz_pappl_snmp_supplies`: `pappl_socket_supplies()` in
+  `pappl/device-network.c`, the supply level code for network printers.  It
+  walks the Printer MIB supply and colorant tables with `_papplSNMPWalk()`.
+  Byte 0 selects the charset of the reply strings.  The rest of the input is a
+  list of 2-byte big-endian lengths, each followed by an SNMP datagram.  The
+  datagrams are queued on the device's SNMP socket before the real function is
+  called.
 
 The seed corpora were generated for this project: SNMP Get-Response packets
 for the OIDs PAPPL queries (sysName, hrDeviceType, Printer MIB supplies and
@@ -36,6 +43,12 @@ login and printer settings forms of the web interface.
   the 64k buffer.
 
 Both are fixed in michaelrsweet/pappl#467.
+
+- `_papplSNMPWalk()` accepted a reply whose OID was shorter than the walk
+  prefix, then sent it back as an empty OID.  `asn1_size_oid()` and
+  `asn1_set_oid()` read past the OID array on the stack and sent that data to
+  the printer.  The supply level percentage could also overflow, or go over
+  100.  Fixed in PAPPL 77647fa, eef0a2d and 7102760 (also on v1.4.x).
 
 ## Build with OSS-Fuzz locally
 
