@@ -26,6 +26,7 @@ cd fuzzing/cups/
 ./fuzz_cups    fuzz_cups_seed/    fuzz_cups_seed_corpus/
 ./fuzz_ipp     fuzz_ipp_seed/     fuzz_ipp_seed_corpus/
 ./fuzz_raster  fuzz_raster_seed/  fuzz_raster_seed_corpus/
+./fuzz_raster_pixels fuzz_raster_pixels_seed/ fuzz_raster_pixels_seed_corpus/
 ./fuzz_ppd     fuzz_pdd_seed/     fuzz_pdd_seed_corpus/
 ```
 
@@ -62,3 +63,18 @@ cat cups/test2.ppd >> 3
 ```
 
 
+
+#### fuzz_raster_pixels
+
+Generated with the fuzzer itself and minimized with `-merge=1`.
+
+`fuzz_raster_pixels` writes raster pages (all four write modes, chunked, banded
+and planar, 1 to 16 bits per color) with `cupsRasterWritePixels()` and reads
+them back with `cupsRasterReadPixels()`, using different chunk sizes for the
+two sides.  It aborts when a call doesn't return what the API documents (whole
+lines only, clamped to the lines left on the page, `0` for a partial line) or
+when the pixels or page header read back differ from what was written.  These
+bugs don't crash: it finds the CUPS 2.4.20 bug (OpenPrinting/cups#1838, writes
+past the end of the page reported as written) and the CUPS 2.4.21 regression
+(OpenPrinting/cups#1857, multi-line reads and writes return `0`) within
+seconds.
