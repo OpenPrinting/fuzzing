@@ -197,7 +197,7 @@
    {
      ppd_status_t err; /* Last error in file */
      int line;         /* Line number in file */
-     ppdLastError(&line);
+     err = ppdLastError(&line);
      ppdErrorString(err);
      goto cleanup;
    }
