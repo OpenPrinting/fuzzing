@@ -306,7 +306,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   unsigned strip_heights[CF_V2_PCLM_OBJECT_MAX_STRIPS];
   size_t strip_sizes[CF_V2_PCLM_OBJECT_MAX_STRIPS];
   char *strip_data[CF_V2_PCLM_OBJECT_MAX_STRIPS];
-  compression_method_t compression[CF_V2_PCLM_OBJECT_MAX_STRIPS];
+  compression_method_t compression = FLATE_DECODE;
   size_t object_numbers[CF_V2_PCLM_OBJECT_MAX_STRIPS];
   pdfio_obj_t **objects = NULL;
   uint8_t *decoded = NULL;
@@ -344,7 +344,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     strip_heights[strip] = model.heights[strip];
     strip_sizes[strip] = model.sizes[strip];
     strip_data[strip] = (char *)(decoded + model.offsets[strip]);
-    compression[strip] = FLATE_DECODE;
   }
 
   info.pdf = pdfioFileCreateTemporary(
@@ -360,11 +359,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   info.pclm_strip_height = strip_heights;
   info.pclm_strip_data = strip_data;
   info.pclm_strip_data_size = strip_sizes;
-  info.pclm_compression_method_preferred = compression;
+  info.pclm_compression_method_preferred = &compression;
+  info.pclm_compression_method_preferred_size = 1;
 
   objects = make_pclm_strips(
       info.pdf, info.pclm_num_strips, info.pclm_strip_data,
       info.pclm_strip_data_size, info.pclm_compression_method_preferred,
+      info.pclm_compression_method_preferred_size,
       info.width, info.pclm_strip_height, info.color_space, info.bpc, &doc);
   if (!objects || writer_error.saw_error) {
     failure = "make-pclm-strips";
