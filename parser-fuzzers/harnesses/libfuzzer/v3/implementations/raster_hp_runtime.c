@@ -539,7 +539,7 @@ static int
 cf_v3_raster_hp_expected_start(cf_v3_raster_hp_capture_t *expected,
                                const cups_page_header2_t *header,
                                unsigned page, int have_ppd, double vertical,
-                               unsigned planes, int spec_tumble)
+                               unsigned planes)
 {
   const int page_code = cf_v3_raster_hp_page_code(header->PageSize[1]);
   unsigned mode;
@@ -565,9 +565,8 @@ cf_v3_raster_hp_expected_start(cf_v3_raster_hp_capture_t *expected,
 #endif
        )
       HP_EXPECT("\033&l%uM", header->cupsMediaType);
-    mode = spec_tumble ?
-        (header->Duplex ? 1U + (header->Tumble != 0U) : 0U) :
-        (header->Duplex ? 1U : 0U);
+    /* PCL ESC&l#S: 0 simplex, 1 long-edge, 2 short-edge (Tumble) duplex. */
+    mode = header->Duplex ? 1U + (header->Tumble != 0U) : 0U;
     HP_EXPECT("\033&l%uS", mode);
     HP_EXPECT("\033&l0L");
   }
@@ -619,8 +618,7 @@ cf_v3_raster_hp_expected_end(cf_v3_raster_hp_capture_t *expected,
 
 int
 cf_v3_raster_hp_run_page(const cf_v3_raster_hp_case_t *test_case,
-                         const uint8_t *material, size_t material_size,
-                         int spec_tumble)
+                         const uint8_t *material, size_t material_size)
 {
   static const unsigned page_heights[] = {
     540U, 595U, 624U, 649U, 684U, 709U, 756U,
@@ -721,7 +719,7 @@ cf_v3_raster_hp_run_page(const cf_v3_raster_hp_case_t *test_case,
     StartPage(have_ppd ? &ppd : NULL, &header);
     if (!cf_v3_raster_hp_expected_start(
             &expected, &header, (unsigned)Page, have_ppd, vertical,
-            planes, spec_tumble))
+            planes))
       goto done;
     if (NumPlanes != planes || !Planes[0] || Feed ||
         ((header.cupsCompression != 0U) != (CompBuffer != NULL)))
