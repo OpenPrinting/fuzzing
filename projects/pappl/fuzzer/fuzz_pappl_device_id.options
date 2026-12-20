@@ -1,0 +1,2 @@
+[libfuzzer]
+dict = fuzz_pappl_device_id.dict
