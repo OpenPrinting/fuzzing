@@ -19,6 +19,41 @@ follows the order `create_queue()` uses for a cluster.
 the harness `#include`s it and renames `main`. That gives it the real static
 functions, so it doesn't need a copy of them.
 
+### What one run does
+
+1. Decode up to three IPP messages from the input and register each one as a
+   confirmed printer of the same queue in `remote_printers`.
+2. With two or three printers, merge them as `create_queue()` does:
+   - `get_cluster_attributes()` builds the union of the printers' keywords,
+     MIME types, enums, resolutions, margins, media sizes,
+     `media-col-database` and job presets.
+   - `generate_cluster_conflicts()` looks for option pairs that no single
+     printer in the cluster supports, and turns them into PPD constraints.
+   - `get_cluster_sizes()` and `get_cluster_default_attributes()` collect the
+     page sizes and choose the defaults.
+3. Pass the result to libppd's `ppdCreatePPDFromIPP2()`, which writes the PPD
+   file, then delete that file. With one printer, step 2 is skipped and the
+   printer's own attributes are used, also as in `create_queue()`.
+
+There is no check on the resulting PPD. The harness looks for memory errors,
+leaks, undefined behavior and hangs.
+
+### Coverage
+
+Code regions reached by the seeds alone (cups-browsed f0215db, libppd
+0d106a8):
+
+| Function | Regions |
+| --- | --- |
+| `get_cluster_attributes()` | 30 of 33 |
+| `generate_cluster_conflicts()` | 87 of 94 |
+| `get_cluster_sizes()` | 46 of 47 |
+| `get_cluster_default_attributes()` | 151 of 215 |
+
+In libppd's `ppd-generator.c` they reach 1072 of 2251 lines. DNS-SD
+discovery, the HTTP requests to printers and the queue handling in cupsd are
+not covered.
+
 ### Input format
 
 ```
@@ -33,10 +68,37 @@ Each message is decoded with `ippReadIO()`. Messages that fail
 
 ### Seeds
 
-`seeds/fuzz_cups_browsed_cluster/` has single printers and 2- and 3-printer
-clusters. They're built from the Get-Printer-Attributes responses of the
-printer models in go-mfp (HP LaserJet M402dn and MFP M426fdn, Kyocera ECOSYS
-M2040dn, Xerox B235, plus one Xerox B235 with broken supply attributes).
+Each seed is the 2-byte header followed by the Get-Printer-Attributes
+responses of go-mfp's printer models (`modeling/examples/`), as served by
+go-mfp's `mfp-virtual` simulator. Five models are used: HP LaserJet M402dn,
+HP LaserJet MFP M426fdn, Kyocera ECOSYS M2040dn, Xerox B235, and
+Broken-Supplies-Xerox-B235, a Xerox B235 whose `marker-levels` has 8 values
+while the other `marker-*` attributes have 2
+([go-mfp#30](https://github.com/OpenPrinting/go-mfp/issues/30)).
+
+| Seeds | Header | Why |
+| --- | --- | --- |
+| `single-<model>` (5) | 1 printer, color + duplex | One queue per model, without clustering, with both options the PPD generator handles |
+| `cluster2-<a>+<b>` (10) | 2 printers, color | Every pair of models, so attributes are merged and conflicts generated between different vendors |
+| `cluster3-Kyocera…+Xerox…+Broken…` (1) | 3 printers | The largest cluster the harness builds, including the malformed model |
+
+The request is the one cups-browsed sends: `requested-attributes` =
+`all`, `media-col-database`. With `media-col-database` the HP models answer
+about 450 KB, more than `max_len`, so for them the script uses the fallback
+that `cfGetPrinterAttributes()` also uses: `all` alone.
+
+To regenerate the seeds (needs Python 3 and a go-mfp checkout; this corpus
+was made from go-mfp
+[fdc19f32](https://github.com/OpenPrinting/go-mfp/commit/fdc19f32)):
+
+```bash
+go build -C path/to/go-mfp -o /tmp/mfp-virtual ./cmd/mfp-virtual
+cd projects/cups-browsed
+python3 seeds/make_seeds.py /tmp/mfp-virtual path/to/go-mfp \
+  seeds/fuzz_cups_browsed_cluster
+```
+
+The output is deterministic: two runs give identical files.
 
 ## Build
 
@@ -46,6 +108,10 @@ static, instrumented libraries. It then configures cups-browsed to get
 harness. CUPS 2.5 no longer ships `cups-config`, so the script uses a small
 pkg-config shim, the same way cups-browsed's own CI does. GLib, GIO and Avahi
 are linked dynamically and copied into `$OUT` with `$ORIGIN` rpaths.
+
+The UBSan build leaves out the `shift` check. CUPS's IPP parser assembles
+32-bit values with signed shifts, so nearly every IPP message would stop the
+fuzzer there.
 
 To test locally with an OSS-Fuzz checkout:
 

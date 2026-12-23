@@ -14,6 +14,14 @@ JOBS="${JOBS:-$(nproc)}"
 
 mkdir -p "$PREFIX"
 
+# CUPS's IPP parser assembles 32-bit values with signed shifts
+# ("buffer[0] << 24"). UBSan reports that for nearly every IPP message, which
+# would stop the fuzzer before it reaches cups-browsed.
+if [ "${SANITIZER:-}" = "undefined" ]; then
+  export CFLAGS="$CFLAGS -fno-sanitize=shift"
+  export CXXFLAGS="$CXXFLAGS -fno-sanitize=shift"
+fi
+
 # Test programs of the libraries are linked while building them, so they
 # need the sanitizer runtime too. Restored before linking the fuzzers.
 ORIGINAL_LDFLAGS="${LDFLAGS:-}"
