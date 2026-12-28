@@ -1,0 +1,13 @@
+xYzZY--xYzZY
+Content-Disposition: form-data; name="session-key"
+
+abc
+--xYzZY
+Content-Disposition: form-data; name="file"; filename="test.pem"
+Content-Type: application/octet-stream
+
+-----BEGIN CERTIFICATE-----
+MIIB
+-----END CERTIFICATE-----
+
+--xYzZY--
