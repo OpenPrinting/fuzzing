@@ -35,7 +35,6 @@ int cf_v3_raster_hp_run_codec(const cf_v3_raster_hp_case_t *test_case,
 int cf_v3_raster_hp_run_row(const cf_v3_raster_hp_case_t *test_case,
                             const uint8_t *material, size_t material_size);
 int cf_v3_raster_hp_run_page(const cf_v3_raster_hp_case_t *test_case,
-                             const uint8_t *material, size_t material_size,
-                             int spec_tumble);
+                             const uint8_t *material, size_t material_size);
 
 #endif

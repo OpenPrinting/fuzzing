@@ -214,12 +214,8 @@ cf_v3_raster_hp_run(const uint8_t *data, size_t size)
       result = cf_v3_raster_hp_run_row(&test_case, material, material_size);
       break;
     case CF_V3_RASTER_HP_ROUTE_PAGE:
-      result = cf_v3_raster_hp_run_page(&test_case, material,
-                                        material_size, 0);
-      break;
     case CF_V3_RASTER_HP_ROUTE_TUMBLE:
-      result = cf_v3_raster_hp_run_page(&test_case, material,
-                                        material_size, faithful);
+      result = cf_v3_raster_hp_run_page(&test_case, material, material_size);
       break;
     default:
       result = 0;
