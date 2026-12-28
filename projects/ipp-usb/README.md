@@ -2,40 +2,44 @@
 
 This directory contains fuzzers for the [`ipp-usb`](https://github.com/OpenPrinting/ipp-usb) project.
 
+They target the code that parses data coming from the USB device. ipp-usb is
+`package main`, so the fuzzers can't import it: `oss_fuzz_build.sh` copies
+them into the ipp-usb source directory as `_test.go` files and renames the
+package. The IPP and eSCL fuzzers use an in-process `http.RoundTripper` that
+returns the fuzzer input as the device's response, so no sockets or USB
+devices are involved.
+
 ## Fuzzers
 
-following are the fuzzing harnesses written for the ipp-usb project:
+- `FuzzIppService` (`fuzz_ipp_service`): the device's Get-Printer-Attributes
+  response, decoded by `IppService` into the DNS-SD TXT record.
+- `FuzzEsclService` (`fuzz_escl_service`): the device's eSCL
+  ScannerCapabilities XML, decoded by `EsclService`.
+- `FuzzDeviceIDParse` (`fuzz_device_id_parse`): the IEEE 1284 Device ID parser.
+- `FuzzURI` (`fuzz_uri`): encoding of the `usb://MFG/MDL?serial=SN` device URI;
+  checks that every part decodes back to the original string.
+- `FuzzHWIDPattern` (`fuzz_hwid_pattern`): the `VVVV:DDDD` quirks pattern parser.
 
-- `daemon_fuzzer.go`: Fuzzes the actual ipp-usb daemon with malformed HTTP/IPP requests.
-- `usb_fuzzer.go`: Fuzzes USB protocol parsing using a mock USB/IP server.
-- `http_client_fuzzer.go`: Fuzzes HTTP client code against malicious server responses.
+Seed corpora are in `seeds/<name>/`.
 
-## Build with OSS-Fuzz locally:
-1. clone the OSS-Fuzz repo:
+## Run without OSS-Fuzz
+
+```bash
+git clone https://github.com/OpenPrinting/ipp-usb
+cd ipp-usb
+for f in ../fuzzing/projects/ipp-usb/fuzzer/*.go; do
+  cp "$f" "./$(basename "$f" .go)_test.go"
+done
+go test -run '^$' -fuzz '^FuzzIppService$' -fuzztime 60s .
+```
+
+This needs the libusb and Avahi development packages, as for building ipp-usb.
+
+## Build with OSS-Fuzz
 
 ```bash
 git clone https://github.com/google/oss-fuzz
-```
-
-2. navigate into oss-fuzz directory:
-
-```bash
 cd oss-fuzz
-```
-
-3. build the fuzzers
-```bash
 python3 infra/helper.py build_fuzzers ipp-usb
-```
-
-4. run the fuzzer
-```bash
-python3 infra/helper.py run_fuzzer ipp-usb FuzzerName
-```
-
-**Note: replace `FuzzerName` with the name of the fuzzer**
-
-*example:*
-```bash
-python3 infra/helper.py run_fuzzer ipp-usb FuzzHTTPClient
+python3 infra/helper.py run_fuzzer ipp-usb fuzz_ipp_service
 ```

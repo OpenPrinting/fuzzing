@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scan:ScannerCapabilities xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm" xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03">
+  <pwg:Version>2.63</pwg:Version>
+  <pwg:MakeAndModel>HP LaserJet MFP M28w</pwg:MakeAndModel>
+  <scan:UUID>564e4333-4b31-3234-3335-a0d3c1e2f3a4</scan:UUID>
+  <scan:AdminURI>http://localhost/#hId-pgDevInfo</scan:AdminURI>
+  <scan:IconURI>http://localhost/icon.png</scan:IconURI>
+  <scan:Platen>
+    <scan:PlatenInputCaps>
+      <scan:SettingProfiles>
+        <scan:SettingProfile>
+          <scan:ColorModes>
+            <scan:ColorMode>BlackAndWhite1</scan:ColorMode>
+            <scan:ColorMode>Grayscale8</scan:ColorMode>
+            <scan:ColorMode>RGB24</scan:ColorMode>
+          </scan:ColorModes>
+          <scan:DocumentFormats>
+            <pwg:DocumentFormat>image/jpeg</pwg:DocumentFormat>
+            <pwg:DocumentFormat>application/pdf</pwg:DocumentFormat>
+            <scan:DocumentFormatExt>image/jpeg</scan:DocumentFormatExt>
+          </scan:DocumentFormats>
+        </scan:SettingProfile>
+      </scan:SettingProfiles>
+    </scan:PlatenInputCaps>
+  </scan:Platen>
+  <scan:Adf>
+    <scan:AdfSimplexInputCaps>
+      <scan:SettingProfiles>
+        <scan:SettingProfile>
+          <scan:ColorModes><scan:ColorMode>RGB24</scan:ColorMode></scan:ColorModes>
+        </scan:SettingProfile>
+      </scan:SettingProfiles>
+    </scan:AdfSimplexInputCaps>
+    <scan:AdfDuplexInputCaps>
+      <scan:SettingProfiles>
+        <scan:SettingProfile>
+          <scan:DocumentFormats><pwg:DocumentFormat>image/png</pwg:DocumentFormat></scan:DocumentFormats>
+        </scan:SettingProfile>
+      </scan:SettingProfiles>
+    </scan:AdfDuplexInputCaps>
+  </scan:Adf>
+</scan:ScannerCapabilities>

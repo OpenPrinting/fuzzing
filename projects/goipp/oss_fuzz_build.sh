@@ -1,11 +1,11 @@
 #!/bin/bash -eu
 
 mkdir -p $SRC/goipp/fuzzer
-cp $SRC/fuzzing/projects/goipp/fuzzer/fuzz_decode_bytes.go $SRC/goipp/fuzzer/
-cp $SRC/fuzzing/projects/goipp/fuzzer/fuzz_decode_bytes_ex.go $SRC/goipp/fuzzer/
-cp $SRC/fuzzing/projects/goipp/fuzzer/fuzz_round_trip.go $SRC/goipp/fuzzer/
-cp $SRC/fuzzing/projects/goipp/fuzzer/fuzz_collections.go $SRC/goipp/fuzzer/
-cp $SRC/fuzzing/projects/goipp/fuzzer/fuzz_tag_extension.go $SRC/goipp/fuzzer/
+# Copy the fuzzers in as _test.go files: the coverage build compiles them
+# with "go test -c", which ignores non-test files and produces no binary.
+for f in $SRC/fuzzing/projects/goipp/fuzzer/*.go; do
+  cp "$f" "$SRC/goipp/fuzzer/$(basename "$f" .go)_test.go"
+done
 
 # Corpus for fuzzers that accept good AND bad messages
 mkdir -p $WORK/good_and_bad_ipp_messages_seed_corpus
@@ -31,8 +31,8 @@ go mod tidy
 go install github.com/AdamKorcz/go-118-fuzz-build@latest
 go get github.com/AdamKorcz/go-118-fuzz-build/testing
 
-compile_native_go_fuzzer ./fuzzer FuzzDecBytes fuzz_decode_bytes
-compile_native_go_fuzzer ./fuzzer FuzzDecodeBytesEx fuzz_decode_bytes_ex
-compile_native_go_fuzzer ./fuzzer FuzzRoundTrip fuzz_round_trip
-compile_native_go_fuzzer ./fuzzer FuzzCollections fuzz_collections
-compile_native_go_fuzzer ./fuzzer FuzzTagExtension fuzz_tag_extension
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/goipp/fuzzer FuzzDecBytes fuzz_decode_bytes
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/goipp/fuzzer FuzzDecodeBytesEx fuzz_decode_bytes_ex
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/goipp/fuzzer FuzzRoundTrip fuzz_round_trip
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/goipp/fuzzer FuzzCollections fuzz_collections
+compile_native_go_fuzzer_v2 github.com/OpenPrinting/goipp/fuzzer FuzzTagExtension fuzz_tag_extension
