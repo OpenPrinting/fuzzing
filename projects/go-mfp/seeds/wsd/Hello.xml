@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:wsa="http://schemas.xmlsoap.org/ws/2004/08/addressing" xmlns:wsd="http://schemas.xmlsoap.org/ws/2005/04/discovery" xmlns:wsdp="http://schemas.xmlsoap.org/ws/2006/02/devprof" xmlns:scan="http://schemas.microsoft.com/windows/2006/08/wdp/scan">
+<soap:Header>
+<wsa:To>urn:schemas-xmlsoap-org:ws:2005:04:discovery</wsa:To>
+<wsa:Action>http://schemas.xmlsoap.org/ws/2005/04/discovery/Hello</wsa:Action>
+<wsa:MessageID>urn:uuid:9d7e9c6c-5d2b-4b8e-8a3c-1c2d3e4f5a6b</wsa:MessageID>
+<wsd:AppSequence InstanceId="1702720000" MessageNumber="1"></wsd:AppSequence>
+</soap:Header>
+<soap:Body>
+<wsd:Hello>
+<wsa:EndpointReference><wsa:Address>urn:uuid:4509a320-00a0-008f-00b6-002507510eca</wsa:Address></wsa:EndpointReference>
+<wsd:Types>wsdp:Device scan:ScanDeviceType</wsd:Types>
+<wsd:XAddrs>http://192.168.1.20:3911/ http://[fe80::1%251]:3911/</wsd:XAddrs>
+<wsd:MetadataVersion>3</wsd:MetadataVersion>
+</wsd:Hello>
+</soap:Body>
+</soap:Envelope>
