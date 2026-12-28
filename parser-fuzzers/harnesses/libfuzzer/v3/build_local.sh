@@ -110,6 +110,15 @@ mapfile -t SELECTED_TARGETS < <(cf_v3_list_targets "$TARGET_SET") || {
 }
 mkdir -p "$OUTPUT_ROOT"
 
+# The filters call sandbox_filter(), which is in a file of its own. It has no
+# effect in the fuzz targets, because CUPS_REQUESTROOT is not set there.
+if [[ -f "$CUPSFILTERS_SOURCE/filter/sandbox.c" ]]; then
+  sandbox_object="$BUILD_ROOT/cups-filters-v3-sandbox.o"
+  "$CC" $CFLAGS -D_GNU_SOURCE "${COMMON_CFLAGS[@]}" -c \
+    "$CUPSFILTERS_SOURCE/filter/sandbox.c" -o "$sandbox_object"
+  COMMON_LIBS+=("$sandbox_object")
+fi
+
 selected() {
   local candidate="$1"
   local target
