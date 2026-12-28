@@ -63,8 +63,9 @@ LLVMFuzzerCustomMutator(uint8_t *data, size_t size, size_t max_size,
   uint8_t *relation;
   size_t relation_size;
 
-  if (!cf_v3_pclx_state_input(data, size) || max_size <= 1U)
-    return size;
+  if (!cf_v3_pclx_state_input(data, size) || max_size < size ||
+      max_size <= 1U)
+    return size <= max_size ? size : max_size;
   control = *cf_v3_pclx_state_control(data);
   relation = (uint8_t *)malloc(max_size - 1U);
   if (!relation)
@@ -73,13 +74,16 @@ LLVMFuzzerCustomMutator(uint8_t *data, size_t size, size_t max_size,
   relation_size = cf_v3_pclx_relation_mutator(
       relation, relation_size, max_size - 1U, seed);
   if ((cf_v3_pclx_random(&state) & 3U) == 0U)
-    control = (uint8_t)(cf_v3_pclx_random(&state) %
-                        CF_V3_PCLX_STATE_ROUTE_COUNT);
+    control = (uint8_t)((control & CF_V3_PCLX_FLAG_FAITHFUL) |
+                        (cf_v3_pclx_random(&state) %
+                         CF_V3_PCLX_STATE_ROUTE_COUNT));
 #ifdef CF_V3_PCLX_MUTATE_FAITHFUL
   control = (uint8_t)((control & CF_V3_PCLX_FLAG_FAITHFUL) |
-                      (control % CF_V3_PCLX_STATE_ROUTE_COUNT));
+                      ((control & CF_V3_PCLX_STATE_ROUTE_MASK) %
+                       CF_V3_PCLX_STATE_ROUTE_COUNT));
 #else
-  control = (uint8_t)(control % CF_V3_PCLX_STATE_ROUTE_COUNT);
+  control = (uint8_t)((control & CF_V3_PCLX_STATE_ROUTE_MASK) %
+                      CF_V3_PCLX_STATE_ROUTE_COUNT);
 #endif
   size = cf_v3_pclx_from_relation(data, max_size, relation, relation_size,
                                   control);
@@ -102,11 +106,11 @@ LLVMFuzzerCustomCrossOver(const uint8_t *data1, size_t size1,
   uint8_t control;
   size_t result;
 
-  if (!cf_v3_pclx_state_input(data1, size1) ||
+  if (!output || !cf_v3_pclx_state_input(data1, size1) ||
       !cf_v3_pclx_state_input(data2, size2) || max_size <= 1U)
     return 0U;
-  first = (uint8_t *)malloc(max_size - 1U);
-  second = (uint8_t *)malloc(max_size - 1U);
+  first = (uint8_t *)malloc(size1 - 1U);
+  second = (uint8_t *)malloc(size2 - 1U);
   merged = (uint8_t *)malloc(max_size - 1U);
   if (!first || !second || !merged)
   {
