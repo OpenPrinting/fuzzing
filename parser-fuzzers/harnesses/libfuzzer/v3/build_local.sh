@@ -402,7 +402,7 @@ if selected "$pdf_raw_target"; then
     "$pdf_raw_direct_object" "$pdf_raw_job_object" \
     "$PDF_FILTER_ADAPTER_OBJECT" \
     "${COMMON_LIBS[@]}" \
-    -Wl,--wrap=cfFilterOptionsCreate -Wl,--wrap=cfFilterOptionsDelete \
+    -Wl,--wrap=_cfFilterOptionsCreate -Wl,--wrap=_cfFilterOptionsDelete \
     -Wl,--wrap=fdopen -Wl,--wrap=fclose \
     -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc \
     -Wl,--wrap=strdup -Wl,--wrap=free \
@@ -438,8 +438,8 @@ if selected "$pdf_graph_target"; then
       --redefine-sym cf_v2_pdf_res_unused_direct_entrypoint="${symbol}_unused_resource" \
       --redefine-sym cf_v2_pdf_value_unused_direct_entrypoint="${symbol}_unused_value" \
       --redefine-sym cf_v2_pdf_graph_unused_entrypoint="${symbol}_unused_graph" \
-      --redefine-sym __wrap_cfFilterOptionsCreate="${symbol}_private_wrap_options_create" \
-      --redefine-sym __wrap_cfFilterOptionsDelete="${symbol}_private_wrap_options_delete" \
+      --redefine-sym __wrap__cfFilterOptionsCreate="${symbol}_private_wrap_options_create" \
+      --redefine-sym __wrap__cfFilterOptionsDelete="${symbol}_private_wrap_options_delete" \
       --redefine-sym __wrap_fprintf="${symbol}_private_wrap_fprintf" \
       --redefine-sym __wrap_fputs="${symbol}_private_wrap_fputs" \
       --redefine-sym __wrap_malloc="${symbol}_private_wrap_malloc" \
@@ -527,7 +527,7 @@ if selected "$pdf_graph_target"; then
     "$V3_ROOT/mutators/pdf_graph_route_mutator.c" \
     "${pdf_graph_objects[@]}" "$PDF_FILTER_ADAPTER_OBJECT" \
     "${COMMON_LIBS[@]}" -lz \
-    -Wl,--wrap=cfFilterOptionsCreate -Wl,--wrap=cfFilterOptionsDelete \
+    -Wl,--wrap=_cfFilterOptionsCreate -Wl,--wrap=_cfFilterOptionsDelete \
     -Wl,--wrap=fdopen -Wl,--wrap=fclose \
     -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc \
     -Wl,--wrap=strdup -Wl,--wrap=free \
