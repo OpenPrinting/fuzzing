@@ -286,7 +286,7 @@ build_image_decoder fuzz_v3_cupsfilters_image_jpeg_decoder JPEG \
   -Wl,--wrap=jpeg_std_error
 build_image_decoder fuzz_v3_cupsfilters_image_png_decoder PNG
 build_image_decoder fuzz_v3_cupsfilters_image_tiff_decoder TIFF \
-  -Wl,--wrap=TIFFFdOpen -Wl,--wrap=TIFFReadScanline
+  -Wl,--wrap=TIFFReadScanline
 
 image_pdf_target=fuzz_v3_cupsfilters_image_to_pdf
 if selected "$image_pdf_target"; then

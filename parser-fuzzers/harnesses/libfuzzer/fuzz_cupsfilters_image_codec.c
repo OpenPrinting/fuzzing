@@ -55,23 +55,8 @@ LLVMFuzzerInitialize(int *argc, char ***argv)
   return (0);
 }
 
-extern TIFF *__real_TIFFFdOpen(int fd, const char *name, const char *mode);
 extern int __real_TIFFReadScanline(TIFF *tif, void *buffer, uint32_t row,
                                    uint16_t sample);
-
-TIFF *
-__wrap_TIFFFdOpen(int fd, const char *name, const char *mode)
-{
-  int duplicate = dup(fd);
-  TIFF *tif;
-
-  if (duplicate < 0)
-    return (NULL);
-  tif = __real_TIFFFdOpen(duplicate, name, mode);
-  if (!tif)
-    close(duplicate);
-  return (tif);
-}
 
 int
 __wrap_TIFFReadScanline(TIFF *tif, void *buffer, uint32_t row,
@@ -161,13 +146,7 @@ open_codec(FILE *fp, cf_icspace_t primary, cf_icspace_t secondary,
 {
 #if defined(CUPSFILTERS_IMAGE_CODEC_TIFF_GRAY_MULTISAMPLE_DISCOVERY) || \
     defined(CUPSFILTERS_IMAGE_CODEC_TIFF_GRAY_MULTISAMPLE_CONTINUATION)
-  cf_image_t *image = cfImageOpenFP(fp, primary, secondary, saturation, hue,
-                                    lut);
-
-  /* TIFFFdOpen owns a duplicate fd; a successful decode leaves fp open. */
-  if (image)
-    (void)fclose(fp);
-  return (image);
+  return (cfImageOpenFP(fp, primary, secondary, saturation, hue, lut));
 #else
   cf_image_t *image = (cf_image_t *)calloc(1, sizeof(cf_image_t));
   int status;
@@ -188,9 +167,6 @@ open_codec(FILE *fp, cf_icspace_t primary, cf_icspace_t secondary,
 #elif defined(CUPSFILTERS_IMAGE_CODEC_TIFF)
   status = _cfImageReadTIFF(image, fp, primary, secondary, saturation, hue,
                             lut);
-  /* TIFFFdOpen receives a duplicate fd from the linker wrapper above. */
-  if (!status)
-    (void)fclose(fp);
 #else
   status = _cfImageReadPNG(image, fp, primary, secondary, saturation, hue,
                            lut);
