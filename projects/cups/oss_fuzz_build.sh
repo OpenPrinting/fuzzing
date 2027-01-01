@@ -42,6 +42,7 @@ pushd $SRC/cups/ossfuzz/
 # Build fuzzers
 make
 make oss_fuzzers
+cp *.dict *.options $OUT/
 popd
 
 # Prepare corpus
@@ -51,3 +52,9 @@ for seed_folder in *; do
 done
 cp *.zip $OUT
 popd
+
+# The system OpenSSL and zlib are not instrumented, so MemorySanitizer reports
+# false positives as soon as the HTTP code hashes or decompresses something.
+if [[ $SANITIZER == "memory" ]]; then
+    rm -f $OUT/fuzz_http_conn*
+fi
